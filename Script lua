@@ -1,0 +1,146 @@
+-- 1. Crear la interfaz gráfica principal
+local ScreenGui = Instance.new("ScreenGui")
+local MainFrame = Instance.new("Frame")
+local Title = Instance.new("TextLabel")
+local TextBox = Instance.new("TextBox")
+local GetButton = Instance.new("TextButton")
+local CloseButton = Instance.new("TextButton")
+local MinimizeButton = Instance.new("TextButton")
+local OpenButton = Instance.new("TextButton")
+
+-- Ubicar la interfaz dentro del jugador
+ScreenGui.Parent = game.Players.LocalPlayer:WaitForChild("PlayerGui")
+ScreenGui.ResetOnSpawn = false
+
+-- 2. Diseñar la ventana contenedora
+MainFrame.Parent = ScreenGui
+MainFrame.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+MainFrame.Position = UDim2.new(0.3, 0, 0.3, 0)
+MainFrame.Size = UDim2.new(0, 260, 0, 180)
+MainFrame.Active = true
+MainFrame.Draggable = true 
+
+-- Título del menú
+Title.Parent = MainFrame
+Title.Text = "Cargador de Objetos"
+Title.Size = UDim2.new(0.7, 0, 0.25, 0)
+Title.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+Title.Font = Enum.Font.SourceSansBold
+Title.TextSize = 16
+
+-- 3. Configurar el botón de cierre (X)
+CloseButton.Parent = MainFrame
+CloseButton.Text = "X"
+CloseButton.Position = UDim2.new(0.85, 0, 0, 0)
+CloseButton.Size = UDim2.new(0.15, 0, 0.25, 0)
+CloseButton.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+CloseButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+CloseButton.Font = Enum.Font.SourceSansBold
+CloseButton.TextSize = 16
+
+CloseButton.MouseButton1Click:Connect(function()
+    ScreenGui:Destroy()
+end)
+
+-- 4. Configurar el botón de minimizar (-)
+MinimizeButton.Parent = MainFrame
+MinimizeButton.Text = "-"
+MinimizeButton.Position = UDim2.new(0.70, 0, 0, 0)
+MinimizeButton.Size = UDim2.new(0.15, 0, 0.25, 0)
+MinimizeButton.BackgroundColor3 = Color3.fromRGB(80, 80, 80)
+MinimizeButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+MinimizeButton.Font = Enum.Font.SourceSansBold
+MinimizeButton.TextSize = 18
+
+-- 5. Configurar el botón pequeño para volver a abrir
+OpenButton.Parent = ScreenGui
+OpenButton.Text = "Abrir Menú"
+OpenButton.Position = UDim2.new(0.02, 0, 0.1, 0)
+OpenButton.Size = UDim2.new(0, 90, 0, 30)
+OpenButton.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+OpenButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+OpenButton.Font = Enum.Font.SourceSansBold
+OpenButton.TextSize = 14
+OpenButton.Visible = false
+
+MinimizeButton.MouseButton1Click:Connect(function()
+    MainFrame.Visible = false
+    OpenButton.Visible = true
+end)
+
+OpenButton.MouseButton1Click:Connect(function()
+    MainFrame.Visible = true
+    OpenButton.Visible = false
+end)
+
+-- 6. Cuadro de texto para ingresar el ID
+TextBox.Parent = MainFrame
+TextBox.PlaceholderText = "Ingresa ID de un Gear/Objeto..."
+TextBox.Text = ""
+TextBox.Position = UDim2.new(0.05, 0, 0.35, 0)
+TextBox.Size = UDim2.new(0.9, 0, 0.25, 0)
+TextBox.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+TextBox.TextColor3 = Color3.fromRGB(255, 255, 255)
+TextBox.TextSize = 15
+
+-- 7. Botón para procesar y obtener el objeto
+GetButton.Parent = MainFrame
+GetButton.Text = "¡Equipar Objeto!"
+GetButton.Position = UDim2.new(0.05, 0, 0.68, 0)
+GetButton.Size = UDim2.new(0.9, 0, 0.25, 0)
+GetButton.BackgroundColor3 = Color3.fromRGB(255, 85, 85)
+GetButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+GetButton.Font = Enum.Font.SourceSansBold
+GetButton.TextSize = 16
+
+-- 8. Lógica para filtrar ropa y obtener solo herramientas
+GetButton.MouseButton1Click:Connect(function()
+    local assetId = tonumber(TextBox.Text)
+    local player = game.Players.LocalPlayer
+    
+    if assetId then
+        Title.Text = "Cargando..."
+        Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+        
+        local success, downloadedAsset = pcall(function()
+            return game:GetService("InsertService"):LoadAsset(assetId)
+        end)
+        
+        if success and downloadedAsset then
+            local toolFound = downloadedAsset:FindFirstChildOfClass("Tool")
+            
+            if not toolFound then
+                for _, child in pairs(downloadedAsset:GetDescendants()) do
+                    if child:IsA("Tool") then
+                        toolFound = child
+                        break
+                    end
+                end
+            end
+            
+            if toolFound then
+                if player and player:FindFirstChild("Backpack") then
+                    toolFound.Parent = player.Backpack
+                    Title.Text = "¡Objeto en mochila!"
+                    Title.TextColor3 = Color3.fromRGB(0, 255, 0)
+                end
+            else
+                Title.Text = "No es objeto (es ropa)"
+                Title.TextColor3 = Color3.fromRGB(255, 50, 50)
+            end
+            
+            downloadedAsset:Destroy()
+        else
+            Title.Text = "Error: ID no disponible"
+            Title.TextColor3 = Color3.fromRGB(255, 50, 50)
+        end
+    else
+        Title.Text = "Ingresa un ID válido"
+        Title.TextColor3 = Color3.fromRGB(255, 150, 0)
+    end
+    
+    task.wait(3.5)
+    Title.Text = "Cargador de Objetos"
+    Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+end)
